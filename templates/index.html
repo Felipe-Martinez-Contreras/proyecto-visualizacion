@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard · Visualización de Datos</title>
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Plotly.js (CDN) -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <style>
+    body { background-color: #0f172a; }
+
+    /* Tarjeta de gráfico */
+    .chart-card {
+      background: #1e293b;
+      border-radius: 0.75rem;
+      padding: 1rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    /* Todos los gráficos con altura fija */
+    .plotly-graph-div { width: 100% !important; }
+  </style>
+</head>
+
+<body class="text-slate-100 min-h-screen">
+
+  <!-- ── ENCABEZADO ─────────────────────────────────────────────── -->
+  <header class="bg-slate-800 border-b border-slate-700 px-8 py-5">
+    <div class="max-w-screen-2xl mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">
+          📦 Dashboard Logístico
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">
+          Visualización de Datos · Unidad 2 · Universidad de Talca
+        </p>
+      </div>
+      <span class="text-slate-500 text-xs">Datos 2024 – 2025</span>
+    </div>
+  </header>
+
+  <!-- ── CONTENIDO PRINCIPAL ───────────────────────────────────── -->
+  <main class="max-w-screen-2xl mx-auto px-6 py-8 space-y-6">
+
+    <!-- Fila 1: Mapa de ventas (ancho completo) -->
+    <div class="chart-card">
+      <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+        1 · Ventas por País
+      </h2>
+      <div id="mapa_ventas" style="height:420px;"></div>
+    </div>
+
+    <!-- Fila 2: Sankey + Scatter 3D -->
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="chart-card">
+        <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+          2 · Flujo Logístico por Categoría
+        </h2>
+        <div id="sankey_flujo" style="height:420px;"></div>
+      </div>
+      <div class="chart-card">
+        <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+          3 · Precio vs Volumen de Envíos
+        </h2>
+        <div id="scatter_precio_vol" style="height:420px;"></div>
+      </div>
+    </div>
+
+    <!-- Fila 3: Heatmap + Boxplot -->
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="chart-card">
+        <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+          4 · Contaminación por País y Mes
+        </h2>
+        <div id="heatmap_contaminacion" style="height:420px;"></div>
+      </div>
+      <div class="chart-card">
+        <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+          5 · Temperatura por Categoría de Producto
+        </h2>
+        <div id="boxplot_temperatura" style="height:420px;"></div>
+      </div>
+    </div>
+
+    <!-- Fila 4: Candlestick (ancho completo) -->
+    <div class="chart-card">
+      <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+        6 · Evolución de Precios por Producto (selecciona desde la leyenda)
+      </h2>
+      <div id="candlestick_precios" style="height:420px;"></div>
+    </div>
+
+    <!-- Fila 5: Scatter sensores + Rutas logísticas -->
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="chart-card">
+        <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+          7 · Sensores: Temperatura vs Humedad por País
+        </h2>
+        <div id="scatter_sensores" style="height:420px;"></div>
+      </div>
+      <div class="chart-card">
+        <h2 class="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-widest">
+          8 · Principales Rutas Logísticas
+        </h2>
+        <div id="rutas_logisticas" style="height:420px;"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── FOOTER ─────────────────────────────────────────────────── -->
+  <footer class="text-center text-slate-600 text-xs py-6">
+    Ingeniería Civil en Computación · Facultad de Ingeniería · UTalca
+  </footer>
+
+  <!-- ── RENDERIZADO DE GRÁFICOS ────────────────────────────────── -->
+  <script>
+    const layoutBase = {
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor:  "rgba(0,0,0,0)",
+      font: { color: "#cbd5e1" },
+    };
+
+    function renderGrafico(divId, jsonStr) {
+      try {
+        const fig    = JSON.parse(jsonStr);
+        const data   = fig.data;
+        const layout = Object.assign({}, fig.layout, layoutBase);
+        Plotly.newPlot(divId, data, layout, { responsive: true });
+      } catch(e) {
+        console.error("Error en " + divId, e);
+      }
+    }
+
+    // Los JSON se inyectan como variables JS separadas para evitar
+    // problemas de escapado entre Jinja2 y JavaScript
+    const graficos = {
+      mapa_ventas:           `{{ graficos.mapa_ventas           | tojson | safe }}`,
+      sankey_flujo:          `{{ graficos.sankey_flujo          | tojson | safe }}`,
+      scatter_precio_vol:    `{{ graficos.scatter_precio_vol    | tojson | safe }}`,
+      heatmap_contaminacion: `{{ graficos.heatmap_contaminacion | tojson | safe }}`,
+      boxplot_temperatura:   `{{ graficos.boxplot_temperatura   | tojson | safe }}`,
+      candlestick_precios:   `{{ graficos.candlestick_precios   | tojson | safe }}`,
+      scatter_sensores:      `{{ graficos.scatter_sensores      | tojson | safe }}`,
+      rutas_logisticas:      `{{ graficos.rutas_logisticas      | tojson | safe }}`,
+    };
+
+    // Renderizar todos al cargar la página
+    Object.entries(graficos).forEach(([id, json]) => {
+      // tojson de Jinja2 agrega comillas externas, hay que limpiarlas
+      const limpio = json.slice(1, -1).replace(/\\"/g, '"').replace(/\\n/g, '');
+      renderGrafico(id, limpio);
+    });
+  </script>
+
+</body>
+</html>
